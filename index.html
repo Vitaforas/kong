@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Donkey Kong Klon spielen – Retro Browsergame | vitaforas.de</title>
+    <meta name="description" content="Donkey Kong Klon kostenlos im Browser spielen: Retro-Arcade mit Leveln, Bestenliste und Touch-Steuerung fürs Handy. Jetzt auf vitaforas.de spielen!">
+    <meta name="keywords" content="Donkey Kong Klon, Donkey Kong spielen, Retro Arcade, Browsergame, vitaforas.de, Retro Games, Handy Spiel">
+    <meta name="author" content="vitaforas.de">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#ff0055">
+    <link rel="canonical" href="https://vitaforas.de/donkey-kong-klon">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="vitaforas.de">
+    <meta property="og:title" content="Donkey Kong Klon spielen – Retro Browsergame">
+    <meta property="og:description" content="Donkey Kong Klon kostenlos im Browser spielen.">
+    <meta property="og:url" content="https://vitaforas.de/donkey-kong-klon">
+    <meta property="og:image" content="https://vitaforas.de/img/donkey-kong-klon-preview.png">
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"VideoGame","name":"Donkey Kong Klon","url":"https://vitaforas.de/donkey-kong-klon","genre":["Arcade","Platformer"],"gamePlatform":["Webbrowser"],"applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"vitaforas.de","url":"https://vitaforas.de"}}
+    </script>
+    <style>
+        body {
+            margin: 0; background-color: #111;
+            display: flex; flex-direction: column; align-items: center;
+            height: 100vh; color: white;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden; touch-action: none;
+        }
+        #site-header {
+            width: 100%; text-align: center; padding: 6px 8px;
+            background: linear-gradient(180deg, #1a1a1a, #000);
+            border-bottom: 2px solid #ff0055; flex-shrink: 0; box-sizing: border-box;
+        }
+        #site-header h1 {
+            margin: 0; font-size: 16px; color: #ff0055;
+            letter-spacing: 2px; text-transform: uppercase;
+            text-shadow: 0 0 8px rgba(255, 0, 85, 0.5);
+        }
+        #site-header .tagline { font-size: 10px; color: #888; margin-top: 2px; }
+        #game-container {
+            position: relative; width: 100%; max-width: 600px;
+            flex: 1; min-height: 0;
+            display: flex; justify-content: center; align-items: flex-start;
+        }
+        canvas {
+            background-color: black; box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            border: 2px solid white; max-width: 100%; max-height: 100%; object-fit: contain;
+        }
+        #ui {
+            position: absolute; top: 10px; left: 10px; text-align: left;
+            pointer-events: none; z-index: 10; text-shadow: 2px 2px 0 #000;
+        }
+        #ui h2 { margin: 0; font-size: 18px; }
+        #ui p { margin: 5px 0 0 0; font-size: 14px; color: #ffcc00; }
+        #mobile-controls {
+            position: absolute; bottom: 10px; left: 0; width: 100%;
+            display: flex; justify-content: space-between;
+            padding: 0 20px; box-sizing: border-box; z-index: 10;
+        }
+        .d-pad {
+            display: grid; grid-template-columns: 50px 50px 50px;
+            grid-template-rows: 50px 50px 50px; gap: 5px;
+        }
+        .action-buttons { display: flex; align-items: flex-end; }
+        .btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white; font-size: 24px; border-radius: 10px;
+            display: flex; justify-content: center; align-items: center;
+            user-select: none; -webkit-user-select: none; cursor: pointer;
+        }
+        .btn:active { background-color: rgba(255, 255, 255, 0.5); }
+        .btn-jump {
+            width: 80px; height: 80px; border-radius: 50%;
+            background-color: rgba(255, 0, 0, 0.3);
+            border-color: rgba(255, 0, 0, 0.7); font-size: 16px; font-weight: bold;
+        }
+        .btn-jump.disabled { opacity: 0.3; }
+        .up { grid-column: 2; grid-row: 1; }
+        .left { grid-column: 1; grid-row: 2; }
+        .down { grid-column: 2; grid-row: 3; }
+        .right { grid-column: 3; grid-row: 2; }
+        .modal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 100; text-align: center; padding: 20px; box-sizing: border-box;
+        }
+        .modal.active { display: flex; }
+        .modal h1 { color: #ff0055; font-size: 36px; margin-bottom: 10px; text-shadow: 2px 2px #000; }
+        .modal p { font-size: 18px; margin-bottom: 20px; }
+        input[type="text"] {
+            padding: 10px; font-size: 20px; text-align: center; text-transform: uppercase;
+            width: 100px; margin-bottom: 20px; border-radius: 5px;
+            border: 2px solid #00ffff; background: #222; color: white;
+        }
+        .menu-btn {
+            background-color: #ff0055; color: white; border: none;
+            padding: 15px 30px; font-size: 18px; font-weight: bold;
+            border-radius: 10px; cursor: pointer; margin: 10px;
+            box-shadow: 0 4px 0 #990033; font-family: inherit;
+        }
+        .menu-btn:active { transform: translateY(4px); box-shadow: none; }
+        .score-list {
+            list-style: none; padding: 0; margin: 0 0 20px 0;
+            width: 80%; max-width: 300px; font-size: 20px;
+        }
+        .score-list li {
+            display: flex; justify-content: space-between;
+            border-bottom: 1px dashed #555; padding: 5px 0;
+        }
+        #site-footer {
+            width: 100%; text-align: center; padding: 5px 8px;
+            background: #000; border-top: 1px solid #333;
+            font-size: 9px; line-height: 1.3; color: #888;
+            flex-shrink: 0; box-sizing: border-box;
+        }
+        #site-footer p { margin: 2px 0; }
+        #site-footer strong { color: #ff0055; }
+        #site-footer a { color: #00ffff; text-decoration: none; font-weight: bold; }
+        #site-footer a:hover { text-decoration: underline; }
+        @media (max-width: 500px) {
+            #site-header h1 { font-size: 12px; }
+            #site-header .tagline { display: none; }
+            #site-footer { font-size: 8px; padding: 3px 6px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="site-header">
+        <h1>Donkey Kong Klon</h1>
+        <p class="tagline">Retro-Arcade-Browsergame – Fässer ausweichen, Leitern hoch, Prinzessin retten!</p>
+    </header>
+
+    <main id="game-container">
+        <div id="ui">
+            <h2>Punkte: <span id="score">0</span></h2>
+            <p>Level: <span id="level">1</span> | <span id="status">Sammle Items!</span></p>
+        </div>
+        
+        <canvas id="gameCanvas" width="600" height="800"></canvas>
+        
+        <div id="mobile-controls">
+            <div class="d-pad">
+                <div class="btn up" data-key="ArrowUp">▲</div>
+                <div class="btn left" data-key="ArrowLeft">◀</div>
+                <div class="btn down" data-key="ArrowDown">▼</div>
+                <div class="btn right" data-key="ArrowRight">▶</div>
+            </div>
+            <div class="action-buttons">
+                <div class="btn btn-jump" id="jump-btn" data-key="Space">JUMP</div>
+            </div>
+        </div>
+
+        <div id="game-over-modal" class="modal">
+            <h1>GAME OVER</h1>
+            <p>Deine Punkte: <span id="final-score">0</span></p>
+            <p>Name eingeben:</p>
+            <input type="text" id="player-name" maxlength="3" placeholder="AAA" value="AAA">
+            <button class="menu-btn" id="save-score-btn">Speichern & Ansehen</button>
+        </div>
+
+        <div id="level-clear-modal" class="modal">
+            <h1>LEVEL <span id="cleared-level">1</span> GESCHAFFT!</h1>
+            <p>Weiter geht's!</p>
+            <button class="menu-btn" id="next-level-btn">Nächstes Level</button>
+        </div>
+
+        <div id="highscore-modal" class="modal">
+            <h1>BESTENLISTE</h1>
+            <ul class="score-list" id="highscore-list"></ul>
+            <button class="menu-btn" id="restart-btn">Neustart</button>
+        </div>
+    </main>
+
+    <footer id="site-footer">
+        <p><strong>Donkey Kong Klon</strong> – kostenloses Retro-Arcade-Browsergame. Weiche Fässern aus, sammle Hämmer und Münzen und kämpfe dich durch alle Level.</p>
+        <p>Präsentiert von <a href="https://vitaforas.de" target="_blank" rel="noopener noreferrer">vitaforas.de</a> – deine Plattform für kostenlose Browserspiele.</p>
+    </footer>
+
+    <noscript style="color: white; text-align: center; padding: 20px; font-family: sans-serif;">
+        Bitte aktiviere JavaScript in deinem Browser, um Donkey Kong Klon zu spielen.
+    </noscript>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const jumpBtn = document.getElementById('jump-btn');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const statusElement = document.getElementById('status');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const levelClearModal = document.getElementById('level-clear-modal');
+        const highscoreModal = document.getElementById('highscore-modal');
+        const highscoreList = document.getElementById('highscore-list');
+        const finalScoreSpan = document.getElementById('final-score');
+        const clearedLevelSpan = document.getElementById('cleared-level');
+
+        let score = 0;
+        let currentLevel = 1;
+        let gameState = 'PLAYING';
+        let barrels = [];
+        let spawnTimer = 0;
+        let barrelSpeedMult = 1;
+
+        // ============================================================
+        // LEVEL-DATEN
+        // Rampen: yLeft / yRight. Fass rollt IMMER bergab (größeres y).
+        // Oberste Plattform (Prinzessin + Affe): FLACH (yLeft === yRight).
+        // Leitern: nur x, w und Index der unteren/oberen Plattform.
+        //         y/h werden beim Laden dynamisch berechnet.
+        // Items: y wird ebenfalls dynamisch auf die Plattform gesetzt.
+        // ============================================================
+        const AFFE_X = 180;
+        const PRINZESSIN_X = 400;
+        const OBERSTE_PLATTFORM_INDEX = 5; // Index in platforms[]
+
+        const levelsData = [
+            { // LEVEL 1
+                platforms: [
+                    { x: 0,   w: 600, yLeft: 770, yRight: 750 },  // 0: Boden (leicht schräg)
+                    { x: 0,   w: 450, yLeft: 620, yRight: 650 },  // 1: Rampe 1, fällt nach RECHTS
+                    { x: 150, w: 450, yLeft: 500, yRight: 470 },  // 2: Rampe 2, fällt nach LINKS
+                    { x: 0,   w: 450, yLeft: 350, yRight: 380 },  // 3: Rampe 3, fällt nach RECHTS
+                    { x: 150, w: 450, yLeft: 230, yRight: 200 },  // 4: Rampe 4, fällt nach LINKS
+                    { x: 150, w: 300, yLeft: 100, yRight: 100 }   // 5: OBERSTE (flach, Affe+Prinzessin)
+                ],
+                // Leitern: von Plattform A nach Plattform B (A = untere)
+                ladders: [
+                    { x: 200, w: 30, lower: 0, upper: 1 },
+                    { x: 300, w: 30, lower: 1, upper: 2 },
+                    { x: 200, w: 30, lower: 2, upper: 3 },
+                    { x: 250, w: 30, lower: 3, upper: 4 },
+                    { x: 300, w: 30, lower: 4, upper: 5 }
+                ],
+                items: [
+                    { x: 225, w: 20, type: 'hammer', platform: 1 },
+                    { x: 375, w: 20, type: 'coin',   platform: 2 },
+                    { x: 225, w: 20, type: 'hammer', platform: 3 }
+                ]
+            },
+            { // LEVEL 2
+                platforms: [
+                    { x: 0,   w: 600, yLeft: 770, yRight: 750 },  // 0: Boden
+                    { x: 150, w: 450, yLeft: 650, yRight: 620 },  // 1: fällt nach LINKS
+                    { x: 0,   w: 450, yLeft: 470, yRight: 500 },  // 2: fällt nach RECHTS
+                    { x: 150, w: 450, yLeft: 380, yRight: 350 },  // 3: fällt nach LINKS
+                    { x: 0,   w: 500, yLeft: 200, yRight: 230 },  // 4: fällt nach RECHTS
+                    { x: 150, w: 300, yLeft: 100, yRight: 100 }   // 5: OBERSTE (flach)
+                ],
+                ladders: [
+                    { x: 400, w: 30, lower: 0, upper: 1 },
+                    { x: 250, w: 30, lower: 1, upper: 2 },
+                    { x: 300, w: 30, lower: 2, upper: 3 },
+                    { x: 350, w: 30, lower: 3, upper: 4 },
+                    { x: 250, w: 30, lower: 4, upper: 5 }
+                ],
+                items: [
+                    { x: 375, w: 20, type: 'coin',   platform: 1 },
+                    { x: 225, w: 20, type: 'hammer', platform: 2 },
+                    { x: 375, w: 20, type: 'coin',   platform: 3 }
+                ]
+            }
+        ];
+
+        let platforms = [];
+        let ladders = [];
+        let items = [];
+
+        // y-Wert einer (schrägen) Rampe an einer x-Position
+        function platformYAt(p, x) {
+            const t = Math.max(0, Math.min(1, (x - p.x) / p.w));
+            return p.yLeft + (p.yRight - p.yLeft) * t;
+        }
+
+        // Richtung, in die ein Fass auf dieser Rampe rollt (+1 = rechts, -1 = links)
+        // = bergab = Richtung des größeren y
+        function downhillDir(p) {
+            if (p.yRight > p.yLeft) return 1;   // rechts tiefer -> nach rechts rollen
+            if (p.yLeft > p.yRight) return -1;  // links tiefer -> nach links rollen
+            return 0;                            // flach
+        }
+
+        function loadLevel(levelNum) {
+            const data = levelsData[(levelNum - 1) % levelsData.length];
+            platforms = JSON.parse(JSON.stringify(data.platforms));
+            ladders = [];
+            items = [];
+
+            // Leitern dynamisch berechnen (y/h aus Plattform-Neigung an x)
+            for (const l of data.ladders) {
+                const lowerP = platforms[l.lower];
+                const upperP = platforms[l.upper];
+                const yBottom = platformYAt(lowerP, l.x + l.w / 2);
+                const yTop = platformYAt(upperP, l.x + l.w / 2);
+                ladders.push({
+                    x: l.x, w: l.w,
+                    y: yTop,                 // oberes Ende (kleineres y)
+                    h: yBottom - yTop,       // Höhe
+                    lowerIndex: l.lower,
+                    upperIndex: l.upper
+                });
+            }
+
+            // Items dynamisch auf die Plattform setzen
+            for (const it of data.items) {
+                const p = platforms[it.platform];
+                const yPlat = platformYAt(p, it.x + it.w / 2);
+                items.push({
+                    x: it.x, w: it.w,
+                    y: yPlat - 30,           // 30px hoch, steht auf der Rampe
+                    h: 30,
+                    type: it.type,
+                    active: true
+                });
+            }
+
+            barrelSpeedMult = 1 + (Math.floor((levelNum - 1) / levelsData.length) * 0.4);
+            player.reset();
+            barrels = [];
+            spawnTimer = 0;
+            levelElement.innerText = levelNum;
+            gameState = 'PLAYING';
+            levelClearModal.classList.remove('active');
+        }
+
+        const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, Space: false };
+
+        window.addEventListener('keydown', (e) => {
+            if (keys.hasOwnProperty(e.code)) keys[e.code] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+        });
+        window.addEventListener('keyup', (e) => {
+            if (keys.hasOwnProperty(e.code)) keys[e.code] = false;
+        });
+
+        document.querySelectorAll('.btn').forEach(button => {
+            const key = button.getAttribute('data-key');
+            const press = (e) => { e.preventDefault(); keys[key] = true; };
+            const release = (e) => { e.preventDefault(); keys[key] = false; };
+            button.addEventListener('touchstart', press);
+            button.addEventListener('touchend', release);
+            button.addEventListener('touchcancel', release);
+            button.addEventListener('mousedown', press);
+            button.addEventListener('mouseup', release);
+            button.addEventListener('mouseleave', release);
+        });
+
+        class Player {
+            constructor() {
+                this.width = 25;
+                this.height = 35;
+                this.speed = 4.5;
+                this.jumpForce = -10;
+                this.gravity = 0.6;
+                this.maxFallSpeed = 15;
+                this.startX = 50;
+                this.startY = 750 - this.height;
+                this.reset();
+            }
+
+            reset() {
+                this.x = this.startX;
+                this.y = this.startY;
+                this.vx = 0;
+                this.vy = 0;
+                this.isGrounded = false;
+                this.isClimbing = false;
+                this.onLadder = null;
+                this.hammerTime = 0;
+                this.facing = 1;
+                this.swingTimer = 0;
+            }
+
+            getHammerHitbox() {
+                if (this.hammerTime <= 0) return null;
+                let hx, hy;
+                const swingPhase = this.swingTimer % 20;
+                if (swingPhase < 10) { hy = this.y - 20; } else { hy = this.y + 10; }
+                if (this.facing === 1) { hx = this.x + this.width - 5; } else { hx = this.x - 25; }
+                return { x: hx, y: hy, w: 30, h: 30 };
+            }
+
+            update() {
+                if (this.hammerTime > 0) {
+                    this.hammerTime--;
+                    this.swingTimer++;
+                    statusElement.innerText = "HAMMER AKTIV! (Kein Springen)";
+                    statusElement.style.color = "#ff0055";
+                    jumpBtn.classList.add('disabled');
+                } else {
+                    statusElement.innerText = "Sammle Items!";
+                    statusElement.style.color = "#ffcc00";
+                    jumpBtn.classList.remove('disabled');
+                    this.swingTimer = 0;
+                }
+
+                if (keys.ArrowLeft) { this.vx = -this.speed; this.facing = -1; }
+                else if (keys.ArrowRight) { this.vx = this.speed; this.facing = 1; }
+                else this.vx = 0;
+
+                this.checkLadderCollision();
+                
+                if (this.isClimbing) {
+                    this.vy = 0;
+                    if (keys.ArrowUp) this.vy = -this.speed * 0.7;
+                    if (keys.ArrowDown) this.vy = this.speed * 0.7;
+                    if (this.y + this.height < this.onLadder.y || this.y > this.onLadder.y + this.onLadder.h) {
+                        this.isClimbing = false;
+                    }
+                } else {
+                    this.vy += this.gravity;
+                    if (this.vy > this.maxFallSpeed) this.vy = this.maxFallSpeed;
+                    if (keys.Space && this.isGrounded && this.hammerTime <= 0) {
+                        this.vy = this.jumpForce;
+                        this.isGrounded = false;
+                    }
+                }
+
+                const prevBottom = this.y + this.height;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+
+                // Landung auf schrägen Rampen
+                this.isGrounded = false;
+                if (!this.isClimbing && this.vy >= 0) {
+                    const currentBottom = this.y + this.height;
+                    const centerX = this.x + this.width / 2;
+                    let landingY = Infinity;
+                    for (let p of platforms) {
+                        if (centerX < p.x || centerX > p.x + p.w) continue;
+                        const rampY = platformYAt(p, centerX);
+                        if (prevBottom <= rampY + 0.5 && currentBottom >= rampY) {
+                            if (rampY < landingY) landingY = rampY;
+                        }
+                    }
+                    if (landingY !== Infinity) {
+                        this.y = landingY - this.height;
+                        this.vy = 0;
+                        this.isGrounded = true;
+                    }
+                }
+
+                this.checkItemCollisions();
+
+                if (this.y > canvas.height) this.die();
+
+                // Levelabschluss: Spieler steht auf der obersten (flachen) Plattform
+                const topPlat = platforms[OBERSTE_PLATTFORM_INDEX];
+                if (this.isGrounded && this.y + this.height >= topPlat.yLeft - 2 &&
+                    this.x + this.width / 2 > topPlat.x && this.x + this.width / 2 < topPlat.x + topPlat.w) {
+                    levelComplete();
+                }
+            }
+
+            checkItemCollisions() {
+                for (let item of items) {
+                    if (!item.active) continue;
+                    if (this.x < item.x + item.w && this.x + this.width > item.x &&
+                        this.y < item.y + item.h && this.y + this.height > item.y) {
+                        item.active = false;
+                        if (item.type === 'hammer') {
+                            this.hammerTime = 300;
+                            this.swingTimer = 0;
+                            score += 50;
+                        } else if (item.type === 'coin') {
+                            score += 200;
+                        }
+                        updateScore();
+                        break;
+                    }
+                }
+            }
+
+            checkLadderCollision() {
+                this.onLadder = null;
+                for (let l of ladders) {
+                    if (this.x + this.width / 2 > l.x && this.x + this.width / 2 < l.x + l.w &&
+                        this.y + this.height > l.y && this.y < l.y + l.h) {
+                        this.onLadder = l;
+                        if (keys.ArrowUp || keys.ArrowDown) {
+                            this.isClimbing = true;
+                            this.x = l.x + (l.w / 2) - (this.width / 2);
+                        }
+                        break;
+                    }
+                }
+                if (!this.onLadder && this.isClimbing) this.isClimbing = false;
+            }
+
+            die() {
+                gameState = 'GAMEOVER';
+                finalScoreSpan.innerText = score;
+                gameOverModal.classList.add('active');
+            }
+
+            draw() {
+                ctx.fillStyle = '#00aaff';
+                ctx.fillRect(this.x, this.y + 10, this.width, this.height - 10);
+                ctx.fillStyle = '#ffcc99';
+                ctx.fillRect(this.x + 5, this.y, 15, 10);
+                ctx.fillStyle = 'red';
+                ctx.fillRect(this.x, this.y + 20, this.width, 15);
+
+                if (this.hammerTime > 0) {
+                    const swingPhase = this.swingTimer % 20;
+                    let hx, hy;
+                    if (swingPhase < 10) { hy = this.y - 20; } else { hy = this.y + 10; }
+                    if (this.facing === 1) { hx = this.x + this.width - 5; } else { hx = this.x - 25; }
+                    ctx.fillStyle = '#8b4513';
+                    ctx.fillRect(hx + 12, hy + 5, 6, 20);
+                    ctx.fillStyle = '#c0c0c0';
+                    ctx.fillRect(hx, hy, 30, 12);
+                }
+            }
+        }
+
+        // ============================================================
+        // FASS-PHYSIK
+        // - Fass rollt IMMER bergab (Richtung größeres y der Rampe)
+        // - Am unteren Rampenende: Fass verlässt Rampe, fällt
+        // - Auf nächster Rampe: rollt in deren Bergab-Richtung
+        //   -> automatischer Zickzack
+        // - Auf flacher Rampe (Boden): rollt in aktuelle Richtung weiter,
+        //   bis es den Rand verlässt und aus dem Spiel fällt
+        // ============================================================
+        class Barrel {
+            constructor() {
+                this.width = 25;
+                this.height = 25;
+                // Start beim AFFEN auf der obersten (flachen) Plattform
+                const top = platforms[OBERSTE_PLATTFORM_INDEX];
+                this.x = AFFE_X + 40;               // etwas rechts vom Affen (Wurf-Arm)
+                this.y = top.yLeft - this.height;   // steht auf der obersten Plattform
+                // Wurf nach links: Anfangsgeschwindigkeit nach links + kleiner Hüpfer
+                this.vx = -2.5 * barrelSpeedMult;
+                this.vy = -2.0;                     // kleiner Bogen nach oben
+                this.gravity = 0.6;
+                this.maxFallSpeed = 15;
+                this.currentPlatform = top;         // startet auf oberster Plattform
+                this.rollingDir = downhillDir(top); // 0 (flach) -> behält vx bei
+                this.baseSpeed = 2.0 * barrelSpeedMult;
+            }
+
+            update() {
+                this.vy += this.gravity;
+                if (this.vy > this.maxFallSpeed) this.vy = this.maxFallSpeed;
+
+                // Horizontale Bewegung: entweder freier Flug (vx) oder Rollen auf Rampe
+                const wasOnRamp = this.currentPlatform;
+                let onRamp = null;
+                let rampY = Infinity;
+
+                // Prüfen: Steht das Fass auf einer Rampe an seiner aktuellen x-Position?
+                const centerX = this.x + this.width / 2;
+                const bottom = this.y + this.height;
+                for (let p of platforms) {
+                    if (centerX < p.x || centerX > p.x + p.w) continue;
+                    const y = platformYAt(p, centerX);
+                    // Fass gilt als "auf der Rampe", wenn seine Unterkante an der Rampe klebt
+                    if (bottom >= y - 1 && bottom <= y + 3) {
+                        if (y < rampY) { rampY = y; onRamp = p; }
+                    }
+                }
+
+                if (onRamp) {
+                    // Auf Rampe: y folgt der Rampe
+                    this.currentPlatform = onRamp;
+                    this.y = rampY - this.height;
+                    this.vy = 0;
+
+                    // Rollrichtung anhand der Neigung
+                    const dir = downhillDir(onRamp);
+                    if (dir !== 0) {
+                        this.rollingDir = dir;
+                        this.vx = this.baseSpeed * dir;
+                    } else {
+                        // Flache Rampe: bisherige Rollrichtung beibehalten
+                        if (this.rollingDir === 0) this.rollingDir = -1; // Fallback
+                        this.vx = this.baseSpeed * this.rollingDir;
+                    }
+
+                    // Nächste x-Position
+                    const nextCenterX = centerX + this.vx;
+                    // Verlässt das Fass die Rampe am unteren Ende?
+                    if (nextCenterX < onRamp.x || nextCenterX > onRamp.x + onRamp.w) {
+                        // Am unteren Ende angekommen -> Rampe verlassen, fallen
+                        this.currentPlatform = null;
+                        this.x += this.vx;   // noch ein Stück weiter
+                        // vx bleibt für Fallflug erhalten
+                    } else {
+                        this.x += this.vx;
+                    }
+                } else {
+                    // In der Luft: normal fallen + horizontal weiterfliegen
+                    this.x += this.vx;
+                    this.y += this.vy;
+                }
+
+                // Wenn wir gerade von einer Rampe gefallen sind: prüfen, ob wir auf einer
+                // darunterliegenden Rampe landen
+                if (!onRamp && this.vy >= 0) {
+                    const newCenterX = this.x + this.width / 2;
+                    const newBottom = this.y + this.height;
+                    let landRamp = null;
+                    let landY = Infinity;
+                    for (let p of platforms) {
+                        if (newCenterX < p.x || newCenterX > p.x + p.w) continue;
+                        if (p === wasOnRamp) continue; // nicht auf dieselbe Rampe zurückfallen
+                        const y = platformYAt(p, newCenterX);
+                        if (bottom <= y + 0.5 && newBottom >= y) {
+                            if (y < landY) { landY = y; landRamp = p; }
+                        }
+                    }
+                    if (landRamp) {
+                        this.y = landY - this.height;
+                        this.vy = 0;
+                        this.currentPlatform = landRamp;
+                        this.rollingDir = downhillDir(landRamp);
+                        if (this.rollingDir === 0) this.rollingDir = (this.vx >= 0) ? 1 : -1;
+                        this.vx = this.baseSpeed * this.rollingDir;
+                    }
+                }
+
+                // Kollision mit Spieler-Hammer
+                const hammerBox = player.getHammerHitbox();
+                if (hammerBox) {
+                    if (this.x < hammerBox.x + hammerBox.w && this.x + this.width > hammerBox.x &&
+                        this.y < hammerBox.y + hammerBox.h && this.y + this.height > hammerBox.y) {
+                        this.y = canvas.height + 100;
+                        score += 300;
+                        updateScore();
+                        return;
+                    }
+                }
+                // Kollision mit Spieler
+                if (this.x < player.x + player.width && this.x + this.width > player.x &&
+                    this.y < player.y + player.height && this.y + this.height > player.y) {
+                    player.die();
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = '#8b4513';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width/2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#5c2e0b';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y);
+                ctx.lineTo(this.x + 5, this.y + this.height);
+                ctx.moveTo(this.x + this.width - 5, this.y);
+                ctx.lineTo(this.x + this.width - 5, this.y + this.height);
+                ctx.stroke();
+            }
+        }
+
+        const player = new Player();
+
+        function updateScore() { scoreElement.innerText = score; }
+
+        function levelComplete() {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'LEVELCLEAR';
+            clearedLevelSpan.innerText = currentLevel;
+            levelClearModal.classList.add('active');
+        }
+
+        function getHighscores() {
+            const scores = localStorage.getItem('dk_highscores');
+            return scores ? JSON.parse(scores) : [];
+        }
+
+        function saveHighscore(name, points) {
+            let scores = getHighscores();
+            scores.push({ name: name.toUpperCase() || "???", score: points });
+            scores.sort((a, b) => b.score - a.score);
+            scores = scores.slice(0, 5);
+            localStorage.setItem('dk_highscores', JSON.stringify(scores));
+            renderHighscores();
+        }
+
+        function renderHighscores() {
+            const scores = getHighscores();
+            highscoreList.innerHTML = '';
+            if (scores.length === 0) {
+                highscoreList.innerHTML = '<li>Noch keine Einträge</li>';
+            } else {
+                scores.forEach((s, index) => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `<span>${index + 1}. ${s.name}</span> <span>${s.score}</span>`;
+                    highscoreList.appendChild(li);
+                });
+            }
+        }
+
+        document.getElementById('save-score-btn').addEventListener('click', () => {
+            const name = document.getElementById('player-name').value;
+            saveHighscore(name, score);
+            gameOverModal.classList.remove('active');
+            highscoreModal.classList.add('active');
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            score = 0;
+            currentLevel = 1;
+            updateScore();
+            highscoreModal.classList.remove('active');
+            loadLevel(currentLevel);
+        });
+
+        document.getElementById('next-level-btn').addEventListener('click', () => {
+            currentLevel++;
+            loadLevel(currentLevel);
+        });
+
+        function drawAffeUndPrinzessin() {
+            const top = platforms[OBERSTE_PLATTFORM_INDEX];
+            const baseY = top.yLeft;
+
+            // === AFFE (Donkey Kong) – links auf der obersten Plattform ===
+            // Körper
+            ctx.fillStyle = '#8b4513';
+            ctx.fillRect(AFFE_X, baseY - 70, 80, 70);
+            // Kopf
+            ctx.fillStyle = '#a0522d';
+            ctx.fillRect(AFFE_X + 10, baseY - 95, 60, 30);
+            // Augen
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(AFFE_X + 22, baseY - 85, 12, 10);
+            ctx.fillRect(AFFE_X + 46, baseY - 85, 12, 10);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(AFFE_X + 26, baseY - 82, 5, 5);
+            ctx.fillRect(AFFE_X + 50, baseY - 82, 5, 5);
+            // Arme (Wurf-Arm rechts)
+            ctx.fillStyle = '#8b4513';
+            ctx.fillRect(AFFE_X + 70, baseY - 60, 25, 15);
+            ctx.fillRect(AFFE_X - 15, baseY - 55, 20, 15);
+            // Beine
+            ctx.fillRect(AFFE_X + 10, baseY - 20, 25, 20);
+            ctx.fillRect(AFFE_X + 45, baseY - 20, 25, 20);
+            // Brust
+            ctx.fillStyle = '#ffcc99';
+            ctx.fillRect(AFFE_X + 25, baseY - 55, 30, 25);
+
+            // === PRINZESSIN (Lucia) – rechts auf der obersten Plattform ===
+            const px = PRINZESSIN_X;
+            // Kleid
+            ctx.fillStyle = '#ff69b4';
+            ctx.beginPath();
+            ctx.moveTo(px + 10, baseY);
+            ctx.lineTo(px - 5, baseY - 30);
+            ctx.lineTo(px + 25, baseY - 30);
+            ctx.closePath();
+            ctx.fill();
+            // Körper
+            ctx.fillStyle = '#ffcc99';
+            ctx.fillRect(px + 5, baseY - 50, 10, 22);
+            // Kopf
+            ctx.fillRect(px + 3, baseY - 65, 14, 15);
+            // Haare
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(px + 2, baseY - 68, 16, 6);
+            ctx.fillRect(px + 1, baseY - 62, 4, 12);
+            ctx.fillRect(px + 15, baseY - 62, 4, 12);
+            // Augen
+            ctx.fillStyle = '#000';
+            ctx.fillRect(px + 6, baseY - 60, 2, 2);
+            ctx.fillRect(px + 12, baseY - 60, 2, 2);
+        }
+
+        function gameLoop() {
+            if (gameState === 'PLAYING') {
+                player.update();
+                
+                spawnTimer++;
+                if (spawnTimer > Math.max(50, 100 - (currentLevel * 10))) { 
+                    barrels.push(new Barrel());
+                    spawnTimer = 0;
+                }
+
+                for (let i = barrels.length - 1; i >= 0; i--) {
+                    barrels[i].update();
+                    if (barrels[i].y > canvas.height) {
+                        barrels.splice(i, 1);
+                        score += 100;
+                        updateScore();
+                    }
+                }
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Schräge Rampen zeichnen
+            for (let p of platforms) {
+                ctx.strokeStyle = '#ff0055';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.yLeft);
+                ctx.lineTo(p.x + p.w, p.yRight);
+                ctx.stroke();
+                // Schraffur
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                const steps = Math.floor(p.w / 20);
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const x = p.x + t * p.w;
+                    const y = p.yLeft + t * (p.yRight - p.yLeft);
+                    ctx.moveTo(x - 5, y + 3);
+                    ctx.lineTo(x + 5, y - 3);
+                }
+                ctx.stroke();
+                ctx.lineWidth = 1;
+            }
+
+            // Leitern
+            ctx.fillStyle = '#00ffff';
+            for (let l of ladders) {
+                ctx.fillRect(l.x, l.y, l.w, l.h);
+                ctx.fillStyle = '#000';
+                for (let i = l.y; i < l.y + l.h; i += 15) ctx.fillRect(l.x + 5, i, l.w - 10, 3);
+                ctx.fillStyle = '#00ffff';
+            }
+
+            // Items
+            for (let item of items) {
+                if (!item.active) continue;
+                if (item.type === 'hammer') {
+                    ctx.fillStyle = '#8b4513'; ctx.fillRect(item.x + 8, item.y + 10, 4, 20);
+                    ctx.fillStyle = '#c0c0c0'; ctx.fillRect(item.x, item.y, 20, 12);
+                } else {
+                    ctx.fillStyle = '#ffd700'; ctx.beginPath();
+                    ctx.arc(item.x + 10, item.y + 15, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#daa520'; ctx.stroke();
+                    ctx.fillStyle = '#daa520'; ctx.font = '12px Arial'; ctx.textAlign = 'center';
+                    ctx.fillText('$', item.x + 10, item.y + 19);
+                }
+            }
+
+            // Affe + Prinzessin (auf oberster, flacher Plattform)
+            drawAffeUndPrinzessin();
+
+            barrels.forEach(b => b.draw());
+            player.draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        loadLevel(1);
+        updateScore();
+        gameLoop();
+    </script>
+</body>
+</html>
